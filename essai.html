@@ -639,6 +639,7 @@
     <button class="go" id="goWords"><span class="tile ar" lang="ar" style="font-size:22px"><span><span style="color:#1f3f8f">ت</span><span style="color:#2fa84a">ح</span><span style="color:#e5603a">ت</span></span></span><span class="t">Séparer les lettres<small>Choisir · Écrire</small></span><span aria-hidden="true">›</span></button>
     <button class="go" id="goW2"><span class="tile ar" lang="ar" style="font-size:22px"><span><span style="color:#1f3f8f">ب</span><span style="color:#2fa84a">ل</span><span style="color:#e5603a">ب</span></span></span><span class="t">Lier les lettres<small>Tracer · Me tester</small></span><span aria-hidden="true">›</span></button>
     <button class="go" id="goCah"><span class="tile ar" lang="ar" style="font-size:24px; color:#b9b2a3">ب</span><span class="t">Cahier d’écriture <span class="wip">Essai</span><small>Repasser · Écrire seule</small></span><span aria-hidden="true">›</span></button>
+    <div class="settings randset" id="rand2read"><label><span><b>Cartes aléatoires</b></span><input type="checkbox"></label></div>
     <div class="lessonbox" data-lesson="2"></div>
   </section>
   <!-- The order setting of each lesson; shown on each exercise's level page. -->
@@ -1982,6 +1983,7 @@ function bindRand(box, lesson) {
   input.checked = src.checked; input.onchange = () => { src.checked = input.checked; };
 }
 bindRand(document.querySelector('.randset[data-lesson="1"]'), 1);
+bindRand($("rand2read"), 2);   // the chapter's order setting, on its screen under the exercises (as in chapter 3)
 // Each choice screen goes from the easier way (left) to the harder one (right), with its level: one green bar, two orange
 // bars, or three red bars for the hardest of all (Lier les lettres · Me tester).
 function setLevel(b, n) { b.querySelector(".lvl")?.remove(); b.querySelector(".pv").insertAdjacentHTML("afterend", `<span class="lvl l${n}"><span>${[1, 2, 3].map(k => `<i class="${k <= n ? "on" : ""}"></i>`).join("")}</span>Niveau ${n}</span>`); }
