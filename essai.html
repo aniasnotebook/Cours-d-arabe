@@ -634,6 +634,7 @@
     <button class="ico home" aria-label="Accueil"></button>
     <div class="bism ar" lang="ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
     <div class="label">Exercices</div>
+    <button class="go" id="goRead2"><span class="tile ar" lang="ar" style="font-size:22px">بلب</span><span class="t">Lire les lettres liées <span class="wip">Essai</span><small>M’évaluer · avec ou sans l’audio</small></span><span aria-hidden="true">›</span></button>
     <button class="go" id="goForms"><span class="tile ar" lang="ar" style="color:#2fa84a">ـبـ</span><span class="t">Les formes<small>Choisir · Écrire</small></span><span aria-hidden="true">›</span></button>
     <button class="go" id="goWords"><span class="tile ar" lang="ar" style="font-size:22px"><span><span style="color:#1f3f8f">ت</span><span style="color:#2fa84a">ح</span><span style="color:#e5603a">ت</span></span></span><span class="t">Séparer les lettres<small>Choisir · Écrire</small></span><span aria-hidden="true">›</span></button>
     <button class="go" id="goW2"><span class="tile ar" lang="ar" style="font-size:22px"><span><span style="color:#1f3f8f">ب</span><span style="color:#2fa84a">ل</span><span style="color:#e5603a">ب</span></span></span><span class="t">Lier les lettres<small>Tracer · Me tester</small></span><span aria-hidden="true">›</span></button>
@@ -1051,11 +1052,11 @@ function signChoices(s, key = "fr") {
   return shuffle(out);
 }
 let lAskSound = false;   // Reconnaître asks at the start of each round whether the teacher checks each letter
-const lCheck = () => (mode === "letters" && !famQuiz || mode === "lire") && autoOn();   // with the sound: Vérifier plays the letter, then the learner judges
+const lCheck = () => (mode === "letters" && !famQuiz || mode === "lire" || mode === "wread") && autoOn();   // with the sound: Vérifier plays the letter, then the learner judges
 function start(cards) {
   if (writing()) return startWrite(cards);
   if (mode === "lire" || mode === "sep") return startLire(cards);
-  lAskSound = mode === "letters" && !famQuiz;
+  lAskSound = mode === "letters" && !famQuiz || mode === "wread";
   source = cards || (mode === "sun" ? LETTERS.filter(l => SUN[l.g] || MOON[l.g]) : mode === "letters" || mode === "fams" ? LETTERS : mode === "forms" ? FORMS : mode === "signs" ? SIGNS : WORD_CARDS);
   const random = mode === "sun" ? $("rand6").checked : ["letters", "fams", "signs"].includes(mode) ? $("rand1").checked : $("rand2").checked;
   fromPage(source, from => {
@@ -1066,7 +1067,7 @@ function start(cards) {
   });
 }
 function openRound() {
-  if (mode === "letters" || mode === "fams" || mode === "sun" || mode === "words" || mode === "lire" || mode === "sep") loadSound(currentSoundKey()); else stopSound();
+  if (mode === "letters" || mode === "fams" || mode === "sun" || mode === "words" || mode === "wread" || mode === "lire" || mode === "sep") loadSound(currentSoundKey()); else stopSound();
   $("peek").hidden = false;
   $("peek").textContent = mode === "lire" || mode === "sep" ? "Voir le chapitre" : mode === "letters" || mode === "fams" || mode === "sun" ? "Voir l’alphabet" : mode === "forms" ? "Voir les formes" : mode === "signs" ? "Voir les signes" : "Voir les lettres liées";
   $("peek").dataset.page = mode === "letters" || mode === "fams" || mode === "sun" ? 1 : 2;
@@ -1085,14 +1086,17 @@ function render() {
   const good = answers.filter(a => a.ok).length, bad = answers.filter(a => !a.ok && !a.skip).length;
   $("count").textContent = `${pos + 1} / ${deck.length}`;
   $("barFill").style.width = `${pos / deck.length * 100}%`;
-  $("nGood").textContent = mode === "lire" ? `${good} lue${good > 1 ? "s" : ""}` : mode === "letters" ? `${good} reconnue${good > 1 ? "s" : ""}` : `${good} juste${good > 1 ? "s" : ""}`;
+  $("nGood").textContent = mode === "lire" || mode === "wread" ? `${good} lue${good > 1 ? "s" : ""}` : mode === "letters" ? `${good} reconnue${good > 1 ? "s" : ""}` : `${good} juste${good > 1 ? "s" : ""}`;
   $("nBad").textContent = `${bad} à revoir`;
   stopSound();
-  if (mode === "letters" || mode === "lire") renderLetter(); else renderQuiz();
+  if (mode === "letters" || mode === "lire" || mode === "wread") renderLetter(); else renderQuiz();
 }
 
 // ---------- Lesson 1: swipe cards
 function letterCard(l, id, cls) {
+  // Chapter 2, m'évaluer: a box of the book in black, as asked; the answer (Vérifier) shows it in the colours of the places.
+  if (l.w !== undefined) return `<div class="card swipe ${cls}" ${id ? `id="${id}"` : ""} role="button" tabindex="0" aria-label="Carte">
+    <span class="glyph ar" lang="ar" style="font-size:min(104px, 25vw, 14vh)">${wordShow(l)}</span>${cellSpeaker(l)}</div>`;
   if (l.key) return `<div class="card swipe ${cls}" ${id ? `id="${id}"` : ""} role="button" tabindex="0" aria-label="Carte">
     <span class="glyph ar bk${l.f === "s" ? " sh" : ""}${[...l.t].length > 22 ? " wrap" : ""}" lang="ar" style="--gs:${bookSize(l.t)}">${bookHtml(l)}</span>
     ${l.c ? `<span class="tops"><button class="spk" data-g="${l.key}" aria-label="Écouter">${ICONS.speaker}</button></span>` : ""}</div>`;
@@ -1112,7 +1116,7 @@ function letterCard(l, id, cls) {
 function renderLetter() {
   const next = deck[pos + 1];
   $("stage").innerHTML = (next ? letterCard(next, "", "under") : "") + letterCard(deck[pos], "card", "");
-  const lire = mode === "lire";
+  const lire = mode === "lire" || mode === "wread";
   $("below").innerHTML = `<p class="hint" id="hint">${lire ? "Lis la carte à voix haute : glisse à droite si tu l’as bien lue,<br>à gauche si elle est à revoir" : SWIPE_HINT}</p>
     <div class="actions">
       <button class="act m" id="bMiss"><span>${ICONS.x}</span>À revoir</button>
@@ -1133,8 +1137,8 @@ function renderLetter() {
     $("bUndo").onclick = undo;
     $("bSkip").onclick = () => { answers.push({ item: deck[pos], ok: false, skip: true }); render(); };
     $("bCheck").onclick = () => {
-      if (nm) nm.style.visibility = ""; $("below").innerHTML = judge; $("bMiss").onclick = () => answer(false); $("bOk").onclick = () => answer(true); $("bUndo").onclick = undo;
-      bindSwipe(c); const b = c.querySelector(".spk"); if (b) playSound(deck[pos].key || deck[pos].g, b); };
+      if (nm) nm.style.visibility = ""; if (deck[pos].w !== undefined) c.querySelector(".glyph").innerHTML = wordInk(deck[pos]); $("below").innerHTML = judge; $("bMiss").onclick = () => answer(false); $("bOk").onclick = () => answer(true); $("bUndo").onclick = undo;
+      bindSwipe(c); const b = c.querySelector(".spk"); if (b) playSound(currentSoundKey(), b); };
   }
   c.querySelectorAll(".chip").forEach(b => b.addEventListener("click", e => {
     e.stopPropagation();
@@ -1143,11 +1147,11 @@ function renderLetter() {
     paintFams();
   }));
   if (!lCheck()) bindSwipe(c);
-  primeSound(deck[pos].key || deck[pos].g);
+  primeSound(currentSoundKey());
   if (lAskSound && pos === 0) { lAskSound = false; askSound(renderLetter, true); }
 }
 
-const famRight = l => guess.size === l.fams.length && l.fams.every(f => guess.has(f));
+const famRight = l => !l.fams || guess.size === l.fams.length && l.fams.every(f => guess.has(f));
 function paintFams() {
   const c = $("card"), l = deck[pos];
   if (!c || !famQuiz) return;
@@ -1716,8 +1720,8 @@ function showStats() {
   const unit = mode === "lire" || mode === "sep" || mode === "wtext" ? "carte" : ["letters", "fams", "wletters", "sun"].includes(mode) ? "lettre" : mode === "forms" || mode === "wforms" ? "forme" : mode === "signs" || mode === "wsigns" ? "signe" : "groupe";
   const pl = (k, w) => w === "groupe" ? `groupe${k > 1 ? "s" : ""} de lettres liées` : `${w}${k > 1 ? "s" : ""}`, n = k => `${k} ${pl(k, unit)}`;
   const bad = done - good, win = done && skipped <= done && good / done >= PASSED;
-  const name = mode === "sun" ? "Lettres lunaires et solaires" : mode === "lire" ? `Chapitre ${lxN} · lire` : mode === "sep" ? "Séparer les mots · choisir" : mode === "wtext" && wKind === "split" ? "Séparer les mots · écrire" : writing() && wKind === "sign" ? "Les signes · écrire" : mode === "signs" ? "Les signes · choisir" : writing() && wKind === "form" ? "Les formes · écrire" : writing() && wKind === "split" ? "Séparer les lettres · écrire" : { letters: "Reconnaître les lettres · m’évaluer", fams: "Reconnaître les lettres · les familles", wletters: "Écrire les lettres", forms: "Les formes · choisir", words: "Séparer les lettres · choisir", wwords: "Lier les lettres" }[mode];
-  const fem = !(mode === "signs" || mode === "wsigns" || unit === "groupe"), right = mode === "letters" ? "reconnue" : mode === "lire" ? "lue" : "juste", did = (writing() ? "écrit" : "répondu") + (fem ? "e" : "");
+  const name = mode === "wread" ? "Lire les lettres liées · m’évaluer" : mode === "sun" ? "Lettres lunaires et solaires" : mode === "lire" ? `Chapitre ${lxN} · lire` : mode === "sep" ? "Séparer les mots · choisir" : mode === "wtext" && wKind === "split" ? "Séparer les mots · écrire" : writing() && wKind === "sign" ? "Les signes · écrire" : mode === "signs" ? "Les signes · choisir" : writing() && wKind === "form" ? "Les formes · écrire" : writing() && wKind === "split" ? "Séparer les lettres · écrire" : { letters: "Reconnaître les lettres · m’évaluer", fams: "Reconnaître les lettres · les familles", wletters: "Écrire les lettres", forms: "Les formes · choisir", words: "Séparer les lettres · choisir", wwords: "Lier les lettres" }[mode];
+  const fem = !(mode === "signs" || mode === "wsigns" || unit === "groupe"), right = mode === "letters" ? "reconnue" : mode === "lire" || mode === "wread" ? "lue" : "juste", did = (writing() ? "écrit" : "répondu") + (fem ? "e" : "");
   show("stats");
   // Each score band has its own words and its own move of the logo; confetti from 80 %, twice for a perfect round.
   const all = good === seen && seen === deck.length, rate = done && skipped <= done ? good / done : 0;   // more skipped than answered: under 50 %
@@ -2008,7 +2012,7 @@ document.querySelectorAll("[data-w]").forEach(b => b.onclick = () => {
 // Tracer asks on its first card: with or without the sound of each card, the learner listens while tracing (asked like the page breaks).
 let wAskSound = false;
 function askSound(go, check) {
-  const u = (mode === "lire" || mode === "wtext") ? LX[lxN].unit : "lettre";
+  const u = (mode === "lire" || mode === "wtext") ? LX[lxN].unit : mode === "wread" ? "carte" : "lettre";
   $("askT").textContent = `Écouter chaque ${u}\u00a0?`;
   $("askP").textContent = check ? `Lance l’audio automatiquement après chaque ${u}.` : "Le son se lance tout seul sur chaque carte, pendant que tu traces.";
   $("askNo").textContent = "Sans le son"; $("askYes").textContent = "Avec le son";
@@ -2022,6 +2026,7 @@ $("wRestart").onclick = () => askThen("restart", () => { const go = () => startW
 $("wStop").onclick = () => askThen(wKind !== "trace" ? "stop" : "quit", () => wKind !== "trace" ? showStats() : show(mode === "wtext" ? lxBack() : "cw"));
 $("wPeek").onclick = () => mode === "wtext" ? openLxPage(wDeck[Math.min(wPos, wDeck.length - 1)].les) : openPage(wLesson2() ? 2 : 1, mode === "wforms" ? "forms" : mode === "wsigns" ? "signs" : "book");
 $("goForms").onclick = () => openChoice("forms");
+$("goRead2").onclick = () => { mode = "wread"; famQuiz = false; start(); };
 $("goWords").onclick = () => openChoice("words");
 $("restart").onclick = () => askThen("restart", () => start(source));
 $("pBack").innerHTML = $("wTopBack").innerHTML = ICONS.back;
